@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>VICTOR BHAI | Admin</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<style>
+:root{--bg:#070505;--gold:#ff2d3f;--gold2:#ff8a73;--yellow:#ffd43b;--ink:#f8f5ed;--muted:#b3a6a3;--line:rgba(255,45,63,.25);--green:#20b86a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{width:min(760px,calc(100% - 32px));margin:auto;padding:40px 0 80px}
+h1{font-size:22px;letter-spacing:.04em;margin:0 0 4px}.sub{color:var(--muted);font-size:13px;margin:0 0 28px}
+.card{border:1px solid var(--line);border-radius:16px;background:#ffffff05;padding:22px;margin-bottom:20px}
+.card h2{font-size:15px;margin:0 0 14px;color:var(--gold)}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0000002e;color:var(--ink);font-size:13px;font-family:inherit}
+textarea{min-height:80px;resize:vertical}
+button{margin-top:16px;padding:11px 18px;border-radius:999px;border:1px solid transparent;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a0808;font-weight:850;font-size:13px;cursor:pointer}
+button.secondary{background:#1a1212;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.msg{font-size:12px;margin-top:10px;line-height:1.6;white-space:pre-wrap}
+.msg.ok{color:var(--green)}.msg.err{color:var(--gold)}
+.gate{max-width:360px;margin:80px auto;text-align:center}
+.review-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-top:1px solid var(--line);padding:10px 0;font-size:12px}
+.review-row .txt{color:var(--muted)}
+.review-row button{margin:0;padding:6px 12px;font-size:11px}
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px}
+#panel{display:none}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <h1>Admin access</h1>
+  <p class="sub">Enter the access code to continue.</p>
+  <input type="password" id="codeInput" placeholder="Access code">
+  <button onclick="checkCode()">Enter</button>
+  <div class="msg err" id="gateMsg"></div>
+</div>
+
+<div class="wrap" id="panel">
+  <h1>Victor Bhai — Admin</h1>
+  <p class="sub">Changes here are committed straight to the live site's GitHub repo and go live after Vercel redeploys (usually under a minute).</p>
+
+  <div class="card">
+    <h2>GitHub access token</h2>
+    <p class="hint">Stored only in this browser (localStorage), never saved into the site's files. Use a fine-grained token scoped to just this repo with "Contents: Read and write" permission — nothing broader.</p>
+    <input type="password" id="tokenInput" placeholder="github_pat_...">
+    <button onclick="saveToken()">Save token</button>
+    <button class="secondary" onclick="clearToken()">Clear token</button>
+    <div class="msg" id="tokenMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Add a review</h2>
+    <label>Name</label>
+    <input id="rName" placeholder="e.g. Aman V.">
+    <label>Rating</label>
+    <select id="rRating">
+      <option value="5">5 — Excellent</option>
+      <option value="4">4 — Good</option>
+      <option value="3">3 — Average</option>
+      <option value="2">2 — Below average</option>
+      <option value="1">1 — Poor</option>
+    </select>
+    <label>Review text</label>
+    <textarea id="rText" placeholder="What the reviewer said"></textarea>
+    <button onclick="addReview()">Add review</button>
+    <div class="msg" id="reviewMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Existing reviews</h2>
+    <button class="secondary" onclick="loadReviewsList()">Refresh list</button>
+    <div id="reviewsList"></div>
+  </div>
+
+  <div class="card">
+    <h2>Contact numbers</h2>
+    <label>WhatsApp number (country code + number, digits only, no + or spaces)</label>
+    <input id="cWhatsapp" placeholder="918358064023">
+    <label>Telegram username (without @)</label>
+    <input id="cTelegram" placeholder="victor_bhai_official">
+    <button onclick="loadContact()" class="secondary">Load current values</button>
+    <button onclick="saveContact()">Save contact info</button>
+    <div class="msg" id="contactMsg"></div>
+  </div>
+</div>
+
+<script>
+const ACCESS_CODE = "VB-ADMIN-2026";
+const OWNER = "victorbhai89580-oss";
+const REPO = "victor-bhai";
+const BRANCH = "main";
+
+function checkCode(){
+  const val = document.getElementById('codeInput').value;
+  if(val === ACCESS_CODE){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('panel').style.display='block';
+    document.getElementById('tokenInput').value = localStorage.getItem('vb_gh_token') || '';
+    loadReviewsList();
+  } else {
+    document.getElementById('gateMsg').textContent = 'Incorrect code.';
+  }
+}
+
+function getToken(){ return localStorage.getItem('vb_gh_token') || ''; }
+function saveToken(){
+  const t = document.getElementById('tokenInput').value.trim();
+  if(!t){ setMsg('tokenMsg','err','Enter a token first.'); return; }
+  localStorage.setItem('vb_gh_token', t);
+  setMsg('tokenMsg','ok','Token saved in this browser.');
+}
+function clearToken(){
+  localStorage.removeItem('vb_gh_token');
+  document.getElementById('tokenInput').value='';
+  setMsg('tokenMsg','ok','Token cleared.');
+}
+
+function setMsg(id, kind, text){
+  const el = document.getElementById(id);
+  el.className = 'msg ' + kind;
+  el.textContent = text;
+}
+
+function b64EncodeUnicode(str){
+  return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,(m,p1)=>String.fromCharCode('0x'+p1)));
+}
+function b64DecodeUnicode(str){
+  return decodeURIComponent(atob(str.replace(/\n/g,'')).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+}
+
+async function ghGet(path){
+  const token = getToken();
+  if(!token) throw new Error('No GitHub token saved.');
+  const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}?ref=${BRANCH}`,{
+    headers:{ Authorization:`Bearer ${token}`, Accept:'application/vnd.github+json' }
+  });
+  if(!res.ok) throw new Error(`GET ${path} failed: ${res.status} ${(await res.json()).message||''}`);
+  const data = await res.json();
+  return { json: JSON.parse(b64DecodeUnicode(data.content)), sha: data.sha };
+}
+
+async function ghPut(path, obj, sha, message){
+  const token = getToken();
+  if(!token) throw new Error('No GitHub token saved.');
+  const content = b64EncodeUnicode(JSON.stringify(obj, null, 2) + '\n');
+  const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,{
+    method:'PUT',
+    headers:{ Authorization:`Bearer ${token}`, Accept:'application/vnd.github+json', 'Content-Type':'application/json' },
+    body: JSON.stringify({ message, content, sha, branch: BRANCH })
+  });
+  if(!res.ok) throw new Error(`PUT ${path} failed: ${res.status} ${(await res.json()).message||''}`);
+  return res.json();
+}
+
+async function addReview(){
+  const name = document.getElementById('rName').value.trim();
+  const rating = Number(document.getElementById('rRating').value);
+  const text = document.getElementById('rText').value.trim();
+  if(!name || !text){ setMsg('reviewMsg','err','Name and review text are required.'); return; }
+  try{
+    setMsg('reviewMsg','','Saving…');
+    const { json, sha } = await ghGet('reviews.json');
+    json.reviews.push({ name, rating, text });
+    await ghPut('reviews.json', json, sha, `Add review from ${name} via admin panel`);
+    setMsg('reviewMsg','ok','Review added. It will appear on the site after the next deploy (usually under a minute).');
+    document.getElementById('rName').value='';
+    document.getElementById('rText').value='';
+    loadReviewsList();
+  }catch(e){ setMsg('reviewMsg','err', e.message); }
+}
+
+async function loadReviewsList(){
+  const el = document.getElementById('reviewsList');
+  if(!getToken()){ el.innerHTML = '<p class="hint">Save a token above to load reviews.</p>'; return; }
+  try{
+    const { json } = await ghGet('reviews.json');
+    el.innerHTML = json.reviews.map((r,i)=>`
+      <div class="review-row">
+        <div><strong>${r.name}</strong> — ${r.rating}★<div class="txt">${r.text}</div></div>
+        <button class="secondary" onclick="deleteReview(${i})">Delete</button>
+      </div>`).join('') || '<p class="hint">No reviews yet.</p>';
+  }catch(e){ el.innerHTML = `<p class="msg err">${e.message}</p>`; }
+}
+
+async function deleteReview(index){
+  if(!confirm('Delete this review?')) return;
+  try{
+    const { json, sha } = await ghGet('reviews.json');
+    json.reviews.splice(index,1);
+    await ghPut('reviews.json', json, sha, 'Delete review via admin panel');
+    loadReviewsList();
+  }catch(e){ alert(e.message); }
+}
+
+async function loadContact(){
+  try{
+    const { json } = await ghGet('config.json');
+    document.getElementById('cWhatsapp').value = json.whatsapp || '';
+    document.getElementById('cTelegram').value = json.telegram || '';
+    setMsg('contactMsg','ok','Loaded current values.');
+  }catch(e){ setMsg('contactMsg','err', e.message); }
+}
+
+async function saveContact(){
+  const whatsapp = document.getElementById('cWhatsapp').value.trim().replace(/[^0-9]/g,'');
+  const telegram = document.getElementById('cTelegram').value.trim().replace(/^@/,'');
+  if(!whatsapp || !telegram){ setMsg('contactMsg','err','Both fields are required.'); return; }
+  try{
+    setMsg('contactMsg','','Saving…');
+    const { sha } = await ghGet('config.json');
+    await ghPut('config.json', { whatsapp, telegram }, sha, 'Update contact info via admin panel');
+    setMsg('contactMsg','ok','Saved. Live site will update after the next deploy.');
+  }catch(e){ setMsg('contactMsg','err', e.message); }
+}
+</script>
+</body></html>

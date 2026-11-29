@@ -1,0 +1,12 @@
+{
+  "reviews": [
+    { "name": "Rohit S.", "rating": 5, "text": "Quick response on WhatsApp and got all my questions answered right away." },
+    { "name": "Priya K.", "rating": 4, "text": "Good support overall, had to wait a little during peak hours but got sorted." },
+    { "name": "Aman V.", "rating": 5, "text": "Very smooth process from start to finish, clear instructions throughout." },
+    { "name": "Sahil M.", "rating": 4, "text": "Helpful team, answered everything I asked on Telegram without any issues." },
+    { "name": "Neha T.", "rating": 5, "text": "Straightforward and quick, exactly as described on the site." },
+    { "name": "Karan D.", "rating": 4, "text": "Decent experience overall, would recommend to others looking for the same." },
+    { "name": "Ritika B.", "rating": 5, "text": "Friendly support and fast replies, no complaints from my side." },
+    { "name": "Yash P.", "rating": 4, "text": "Works fine, support could be a touch faster but they got the job done." }
+  ]
+}
